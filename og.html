@@ -1,0 +1,44 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1200px;height:630px;background:#0c0c0d;color:#f3efe4;font-family:Inter,-apple-system,sans-serif;
+    padding:44px 52px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:12px}
+  .mark{width:34px;height:34px;border:1px solid #34343c;border-radius:11px;display:grid;place-items:center;color:#cb9c03;font-size:16px}
+  b{font-weight:600;font-size:15px}
+  small{display:block;font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:#5f5c56;font-weight:600}
+  .url{font-size:12px;color:#5f5c56;font-family:ui-monospace,Menlo,monospace}
+  .stamp{display:inline-block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#ff5a3c;font-weight:700;
+    border:1px solid rgba(255,90,60,.4);border-radius:5px;padding:4px 8px;background:rgba(255,90,60,.06);margin-bottom:14px}
+  h1{font-size:42px;line-height:1.06;letter-spacing:-.02em;font-weight:800;text-transform:uppercase;max-width:900px}
+  h1 span{color:#cb9c03}
+  .nums{display:flex;gap:0;border-top:1px solid #28282e;border-bottom:1px solid #28282e;padding:16px 0}
+  .n{flex:1;padding:0 22px;border-right:1px solid #28282e}
+  .n:last-child{border:0}
+  .l{font-size:9.5px;letter-spacing:.18em;color:#5f5c56;font-weight:700;margin-bottom:8px}
+  .v{font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:40px;letter-spacing:-.04em;line-height:1}
+  .v i{font-style:normal;font-size:14px;color:#8e8a80;font-weight:500;margin-left:4px}
+  .sub{font-size:12px;color:#5f5c56;margin-top:8px}
+  .water{color:#58a6ff}.energy{color:#cb9c03}.co2{color:#9c8cff}.money{color:#6fcf97}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8e8a80}
+  .co2,.money{}
+  .foot b{color:#f3efe4;font-weight:600;font-size:13px}
+</style></head><body>
+  <div class="top">
+    <div class="brand"><div class="mark">◔</div><div><b>Сколько стоит твой запрос</b><small>ресурсы планеты · Earth resource meter</small></div></div>
+    <div class="url">zhukovin.ru/ai-cost</div>
+  </div>
+  <div>
+    <div class="stamp">Отчёт об истощении</div>
+    <h1>Потрачено драгоценных ресурсов<br><span>планеты Земля</span></h1>
+  </div>
+  <div class="nums">
+    <div class="n"><div class="l">ВОДА</div><div class="v water">1,61<i>мл</i></div><div class="sub">1 бутылка — на 310 запросов</div></div>
+    <div class="n"><div class="l">ЭНЕРГИЯ</div><div class="v energy">474<i>мВт·ч</i></div><div class="sub">4 кипячения чайника</div></div>
+    <div class="n"><div class="l">CO₂</div><div class="v co2">142,2<i>мг</i></div><div class="sub">1 день работы дерева — на 404</div></div>
+    <div class="n"><div class="l">СЕБЕСТОИМОСТЬ</div><div class="v money">$0,0033</div><div class="sub">GPT-6.2 Astra · 800 → 400 токенов</div></div>
+  </div>
+  <div class="foot"><span><b>324 модели</b> · 30 дата-центров · RU / EN</span><span>оценка, не бухгалтерия</span></div>
+</body></html>
