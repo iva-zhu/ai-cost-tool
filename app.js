@@ -521,7 +521,7 @@
     h.push(`<h4>${ru ? "Формулы" : "Formulas"}</h4>
       <ul>
         <li><code>tokens/s = FLOPS × MFU / (2 × активных параметров)</code></li>
-        <li><code>Дж/токен = мощность GPU × 1,25 / tokens/s</code> → <code>Вт·ч = Дж / 3600 × PUE</code></li>
+        <li><code>Дж/токен = мощность GPU × 1,3 / tokens/s</code> → <code>Вт·ч = Дж / 3600 × PUE</code></li>
         <li><code>вода = кВт·ч × (WUE охлаждения + вода на генерацию)</code></li>
         <li><code>CO₂ = кВт·ч × углеродоёмкость сети</code></li>
         <li><code>кремний = площадь кристалла × время работы</code></li>
