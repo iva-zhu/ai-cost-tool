@@ -40,6 +40,15 @@ Veo 3.1 ≈ 3,85 Вт·ч на секунду 720p, Sora 2 Pro ≈ 52,3.
 PNG-карточка 1200×630 из текущих цифр (на мобиле — системный share с файлом,
 на десктопе — скачивание + ссылка в буфер).
 
+## Месячный отчёт (`usage.html`)
+
+Отдельная страница: загружаешь CSV/JSON выгрузку запросов (T3 Code, OpenCode,
+OpenAI, Anthropic, OpenRouter) — получаешь воду/энергию/CO₂/деньги за период,
+таблицу по моделям и список несопоставленных. Парсинг локальный, без сервера.
+Колонки распознаются по алиасам (`model`, `input_tokens`/`prompt_tokens`,
+`output_tokens`/`completion_tokens`, `cached_tokens`, `requests`, `date`).
+Демо-режим — кнопка «Демо».
+
 ## Живёт
 
 https://zhukovin.ru/real-ai-cost/ — статика через `~/zhukovin.ru/deploy.sh`.

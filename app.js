@@ -250,6 +250,30 @@
     });
   }
 
+  const POPULAR = new Set([
+    // OpenAI
+    "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna", "gpt-5.6-luna", "gpt-5.1", "gpt-5.4-mini",
+    "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini", "o3", "o4-mini",
+    // Anthropic
+    "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-haiku-4-5", "claude-sonnet-4-6",
+    // Google
+    "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-3.8-flash",
+    "gemini-3.5-flash-lite", "gemini-3-flash", "gemini-2.5-flash",
+    // Meta
+    "llama-4.5-405b", "llama-4.5-90b", "llama-4-maverick", "llama-3.3-70b",
+    // DeepSeek
+    "deepseek-v4-pro", "deepseek-v4.1-flash", "deepseek-v3.2",
+    // Qwen
+    "qwen4-max", "qwen3.8-max", "qwen3.8-flash", "qwen4-35b-a3b", "qwen3.5-35b-a3b",
+    // Moonshot / Zhipu / MiniMax
+    "kimi-k3.1-pro", "kimi-k3", "kimi-k2.6", "kimi-k2.5",
+    "glm-5.4", "glm-5.3", "glm-5.3-flash",
+    "minimax-m4", "minimax-m3", "minimax-m3.1-flash",
+    // xAI / Mistral / Cohere / Amazon / Perplexity
+    "grok-4.7", "grok-4.6", "grok-4.5", "grok-4.3",
+    "mistral-large-4", "mistral-small-2603", "command-a-plus", "nova-2-lite", "sonar"
+  ]);
+
   function renderCheap(tokens) {
     const m = model(state.modelId);
     const textish = ["text", "reason", "code", "embed"].includes(m.cat);
@@ -257,7 +281,8 @@
     if (!textish) return;
     const box = $("#cheapChips");
     const rows = MODELS
-      .filter(x => ["text", "reason", "code"].includes(x.cat) && x.price && x.price.in != null && !x.priceGuess)
+      .filter(x => ["text", "reason", "code"].includes(x.cat) && x.price && x.price.in != null
+        && !x.priceGuess && POPULAR.has(x.id) && x.id !== state.modelId)
       .map(x => {
         const r = Calc.run(x, regionOf(x), {
           tokens: tokens, units: 1, includeTrain: false, includeChain: state.includeChain

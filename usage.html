@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Сколько стоит мой месяц · What my month cost</title>
+<meta name="description" content="Загрузи CSV со своими запросами к нейросетям — и узнай, сколько воды, электричества, CO₂ и денег сжёг твой месяц. Файл разбирается локально в браузере.">
+<meta name="theme-color" content="#0b0b0c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Сколько стоит мой месяц">
+<meta property="og:description" content="Вода, электричество, CO₂, GPU-часы и деньги за месяц работы с нейросетями.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="usage.css">
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="index.html" aria-label="AI cost">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+    </span>
+    <span class="brand-txt"><b data-u="brand">Сколько стоит мой месяц</b><small data-u="brandSub">отчёт об истощении · monthly depletion</small></span>
+  </a>
+  <div class="tools">
+    <a class="back" href="index.html" data-u="back">← калькулятор</a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="ru" class="on">RU</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="intro">
+    <h1 data-u-html="introTitle">Сколько стоил<br><em>твой месяц</em></h1>
+    <p class="lede" data-u="introLede">Экспортируй запросы из T3 Code, OpenCode, OpenAI, Anthropic или OpenRouter в CSV — и посмотри, сколько воды, электричества и CO₂ сожгли твои агенты за месяц. Файл разбирается в браузере и никуда не отправляется.</p>
+  </section>
+
+  <!-- ============ INPUT ============ -->
+  <section class="panel" aria-label="Загрузка журнала запросов">
+    <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="dropNote">
+      <div class="drop-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      </div>
+      <b class="drop-title" data-u="dropTitle">Перетащи сюда CSV или JSON</b>
+      <span class="drop-sub" data-u="dropSub">или нажми, чтобы выбрать файл</span>
+      <span class="drop-note" id="dropNote" data-u="dropNote">локально, без загрузки на сервер · .csv, .json, .jsonl · до 20 МБ</span>
+    </div>
+    <input type="file" id="fileInput" class="vh" tabindex="-1" accept=".csv,.json,.jsonl,text/csv,application/json,text/plain">
+
+    <div class="panel-foot">
+      <div class="btns">
+        <button type="button" class="btn primary" id="demoBtn" data-u="demo">Демо</button>
+        <button type="button" class="btn" id="resetBtn" data-u="reset">Сброс</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div class="empty" id="empty">
+    <p><b data-u="emptyTitle">Пока пусто</b></p>
+    <p class="mini" data-u="emptyNote">Нажми «Демо», чтобы увидеть пример месяца, или перетащи CSV со своими логами.</p>
+  </div>
+
+  <p class="err" id="err" role="alert" hidden></p>
+
+  <!-- ============ REPORT ============ -->
+  <section class="report" id="report" aria-live="polite" hidden>
+    <div class="rep-top">
+      <span class="stamp" data-u="stamp">ОТЧЁТ ЗА МЕСЯЦ</span>
+      <button type="button" class="share-btn" id="shareBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V3m0 0L8 7m4-4 4 4"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span data-u="share">Скопировать сводку</span>
+      </button>
+      <span class="rep-meta" id="repMeta"></span>
+    </div>
+
+    <h2 class="headline" data-u="headline">ПОТРАЧЕНО ДРАГОЦЕННЫХ РЕСУРСОВ ПЛАНЕТЫ ЗЕМЛЯ</h2>
+
+    <div class="hero-nums">
+      <div class="hero-item">
+        <div class="hero-ico water"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c4 5.5 6 8.4 6 11a6 6 0 1 1-12 0c0-2.6 2-5.5 6-11Z"/></svg></div>
+        <div class="hero-label" data-u="water">ВОДА</div>
+        <div class="hero-val"><span id="vWater">—</span><span class="unit" id="uWater"></span></div>
+        <div class="hero-sub" id="sWater">—</div>
+      </div>
+      <div class="hero-item">
+        <div class="hero-ico energy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></div>
+        <div class="hero-label" data-u="energy">ЭНЕРГИЯ</div>
+        <div class="hero-val"><span id="vEnergy">—</span><span class="unit" id="uEnergy"></span></div>
+        <div class="hero-sub" id="sEnergy">—</div>
+      </div>
+      <div class="hero-item">
+        <div class="hero-ico co2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 16a4 4 0 0 1 .8-7.9A5.5 5.5 0 0 1 18.5 10 3.5 3.5 0 0 1 18 17H7Z"/></svg></div>
+        <div class="hero-label" data-u="co2">CO₂</div>
+        <div class="hero-val"><span id="vCo2">—</span><span class="unit" id="uCo2"></span></div>
+        <div class="hero-sub" id="sCo2">—</div>
+      </div>
+      <div class="hero-item">
+        <div class="hero-ico money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9v6M18 9v6"/></svg></div>
+        <div class="hero-label" data-u="cost">СТОИМОСТЬ</div>
+        <div class="hero-val"><span id="vCost">—</span><span class="unit" id="uCost"></span></div>
+        <div class="hero-sub" id="sCost">—</div>
+      </div>
+    </div>
+
+    <div class="ledger">
+      <div class="led-row"><span class="led-k" data-u="ledGpu">GPU-время</span><span class="led-v" id="vGpu">—</span></div>
+      <div class="led-row"><span class="led-k" data-u="ledSilicon">Износ кремния (площадь × время)</span><span class="led-v" id="vSilicon">—</span></div>
+      <div class="led-row"><span class="led-k" data-u="ledServe">Себестоимость (энергия, железо, люди)</span><span class="led-v" id="vServe">—</span></div>
+      <div class="led-row"><span class="led-k" data-u="ledPrice">Рыночная цена по прайсам</span><span class="led-v" id="vPrice">—</span></div>
+      <div class="led-row"><span class="led-k" data-u="ledReq">Запросов</span><span class="led-v" id="vReq">—</span></div>
+      <div class="led-row"><span class="led-k" data-u="ledTok">Токенов</span><span class="led-v" id="vTok">—</span></div>
+      <div class="led-row" id="rowPeriod" hidden><span class="led-k" data-u="ledPeriod">Период</span><span class="led-v" id="vPeriod">—</span></div>
+      <div class="led-row" id="rowUnmapped" hidden><span class="led-k" data-u="ledUnmapped">Не сопоставлено с каталогом</span><span class="led-v" id="vUnmapped">—</span></div>
+    </div>
+
+    <div class="equiv">
+      <h3 data-u="equivTitle">В переводе на понятное</h3>
+      <ul id="equivList"></ul>
+    </div>
+
+    <p class="fineprint" data-u="fineprint">Оценка по физике и открытым коэффициентам, а не счёт от провайдера. Вода, энергия и CO₂ считаются по региону дата-центра каждой модели; обучение не включается. Файл остаётся в браузере.</p>
+  </section>
+
+  <section class="top-models" id="topModels" hidden>
+    <h2 class="sec-title" data-u="tblTitle">Топ моделей по энергии</h2>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <caption class="vh" data-u="tblCaption">Модели месяца по потреблению энергии</caption>
+        <thead>
+          <tr>
+            <th scope="col" data-u="thModel">Модель</th>
+            <th scope="col" class="num" data-u="thReq">Запросы</th>
+            <th scope="col" class="num" data-u="thTok">Токены вход / выход</th>
+            <th scope="col" class="num" data-u="thEnergy">кВт·ч</th>
+            <th scope="col" class="num" data-u="thWater">Вода, л</th>
+            <th scope="col" class="num" data-u="thCo2">CO₂, г</th>
+            <th scope="col" class="num" data-u="thPrice">Цена</th>
+          </tr>
+        </thead>
+        <tbody id="modelRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="unmapped" id="unmappedWrap" hidden>
+    <h3 data-u="unmappedTitle">Модели вне каталога</h3>
+    <p class="mini" data-u="unmappedNote">Эти группы не нашлись в каталоге — считаем их по резервной gpt-6.2-astra. Переназначь на реальную модель, и цифры пересчитаются.</p>
+    <div id="unmappedList"></div>
+  </section>
+
+  <footer class="foot">
+    <span>Iva Zhu · 2026</span>
+    <span class="dot">·</span>
+    <a href="index.html" data-u="footCalc">калькулятор запроса</a>
+    <span class="dot">·</span>
+    <a href="https://zhukovin.ru">zhukovin.ru</a>
+    <span class="dot">·</span>
+    <span data-u="footNote">оценка, не бухгалтерия</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<noscript><p class="mini" style="text-align:center">Для разбора файла нужен JavaScript.</p></noscript>
+
+<script src="i18n.js"></script>
+<script src="data.js"></script>
+<script src="data_generated.js"></script>
+<script src="calc.js"></script>
+<script src="usage.js"></script>
+</body>
+</html>
