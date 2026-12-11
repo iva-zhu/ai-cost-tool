@@ -152,6 +152,7 @@
 
     $("#inTok").value = fmt(state.tokens.input, 0);
     $("#outTok").value = fmt(state.tokens.output, 0);
+    state.tokens.cached = Math.min(state.tokens.cached, state.tokens.input);
     $("#cachedTok").value = fmt(state.tokens.cached, 0);
     $("#unitTok").value = fmt(state.units, 0);
 
@@ -501,6 +502,10 @@
       const n = Math.round(ratio);
       return `${b(fmtSmart(n))} ${eqWord(n, item)}`;
     }
+    if (ratio >= 0.05) {
+      const word = state.lang === "ru" ? item.ru[1] : item.en[1];
+      return `${b(fmt(ratio, 1))} ${word}`;
+    }
     const inv = ratio > 0 ? Math.round(1 / ratio) : Infinity;
     if (!isFinite(inv)) return "";
     const one = state.lang === "ru" ? item.ru[0] : item.en[0];
@@ -620,6 +625,228 @@
     $("#methBody").innerHTML = h.join("");
   }
 
+  /* ---------------- ссылка и карточка ---------------- */
+  function buildLink() {
+    const m = model(state.modelId);
+    const p = new URLSearchParams();
+    p.set("m", m.id);
+    p.set("l", state.lang);
+    if (state.region !== "auto") p.set("r", state.region);
+    if (m.cat === "image" || m.cat === "video" || m.cat === "audio") {
+      p.set("u", state.units);
+    } else {
+      p.set("i", state.tokens.input);
+      p.set("o", state.tokens.output);
+      p.set("c", state.tokens.cached);
+    }
+    if (state.mult !== 1) p.set("s", state.mult);
+    if (!state.includeTrain) p.set("t", "0");
+    if (!state.includeChain) p.set("ch", "0");
+    return location.href.split("#")[0] + "#" + p.toString();
+  }
+
+  function readHash() {
+    const raw = location.hash.replace(/^#/, "");
+    if (!raw) return;
+    const p = new URLSearchParams(raw);
+    if (p.get("l") === "en" || p.get("l") === "ru") state.lang = p.get("l");
+    const mid = p.get("m");
+    if (mid && MODELS.some(x => x.id === mid)) state.modelId = mid;
+    const rid = p.get("r");
+    if (rid && REGIONS[rid]) state.region = rid;
+    if (p.has("m") || p.has("i") || p.has("o") || p.has("s")) {
+      state.tokens = { input: 800, output: 400, cached: 0 };
+      state.units = 1;
+    }
+    const num = k => {
+      if (!p.has(k)) return null;
+      const v = parseInt(p.get(k), 10);
+      return isFinite(v) && v >= 0 ? v : null;
+    };
+    const i = num("i"), o = num("o"), c = num("c"), u = num("u");
+    if (i != null) state.tokens.input = i;
+    if (o != null) state.tokens.output = o;
+    if (c != null) state.tokens.cached = c;
+    state.tokens.cached = Math.min(state.tokens.cached, state.tokens.input);
+    if (u != null) state.units = Math.max(1, u);
+    const sMul = Number(p.get("s"));
+    if (isFinite(sMul) && sMul >= 1) state.mult = sMul;
+    if (p.get("t") === "0") state.includeTrain = false;
+    if (p.get("ch") === "0") state.includeChain = false;
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  function nearestEq(arr, raw) {
+    return arr.map(it => ({ it, ratio: raw / it.b }))
+      .sort((a, b) => Math.abs(Math.log10(Math.max(a.ratio, 1e-12))) - Math.abs(Math.log10(Math.max(b.ratio, 1e-12))))[0];
+  }
+
+  function drawCard() {
+    const res = last;
+    const m = model(state.modelId);
+    const ru = state.lang === "ru";
+    return document.fonts.ready.then(() => new Promise(resolve => {
+      const W = 1200, H = 630, dpr = 1.5;
+      const c = document.createElement("canvas");
+      c.width = W * dpr; c.height = H * dpr;
+      const x = c.getContext("2d");
+      x.scale(dpr, dpr);
+
+      // фон
+      x.fillStyle = "#0c0c0d"; x.fillRect(0, 0, W, H);
+      const g1 = x.createRadialGradient(1020, -60, 20, 1020, -60, 760);
+      g1.addColorStop(0, "rgba(255,90,60,.15)"); g1.addColorStop(1, "rgba(255,90,60,0)");
+      x.fillStyle = g1; x.fillRect(0, 0, W, H);
+      const g2 = x.createRadialGradient(-40, 40, 20, -40, 40, 680);
+      g2.addColorStop(0, "rgba(203,156,3,.10)"); g2.addColorStop(1, "rgba(203,156,3,0)");
+      x.fillStyle = g2; x.fillRect(0, 0, W, H);
+
+      const SANS = 'Inter, -apple-system, "Segoe UI", sans-serif';
+      const MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
+
+      // шапка
+      x.strokeStyle = "#34343c"; x.lineWidth = 1;
+      x.beginPath(); x.arc(72, 50, 16, 0, Math.PI * 2); x.stroke();
+      x.strokeStyle = "#cb9c03"; x.lineWidth = 1.6;
+      x.beginPath(); x.arc(72, 50, 16, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); x.ellipse(72, 50, 7, 16, 0, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); x.moveTo(56, 50); x.lineTo(88, 50); x.stroke();
+
+      x.fillStyle = "#f3efe4"; x.font = "600 15px " + SANS;
+      x.fillText(ru ? "Сколько стоит твой запрос" : "What your prompt really costs", 100, 46);
+      x.fillStyle = "#5f5c56"; x.font = "600 10.5px " + SANS;
+      x.fillText((ru ? "РЕСУРСЫ ПЛАНЕТЫ · EARTH RESOURCE METER" : "PLANET RESOURCES · EARTH RESOURCE METER"), 100, 63);
+
+      x.fillStyle = "#5f5c56"; x.font = "12px " + MONO;
+      x.textAlign = "right";
+      x.fillText("zhukovin.ru/real-ai-cost", W - 52, 52);
+      x.textAlign = "left";
+
+      // штамп
+      const stamp = (ru ? "ОТЧЁТ ОБ ИСТОЩЕНИИ" : "DEPLETION REPORT") + (state.mult > 1 ? " · " + scaleLabel(state.mult) : "");
+      x.font = "700 10px " + SANS;
+      const sw = x.measureText(stamp).width;
+      x.fillStyle = "rgba(255,90,60,.07)";
+      roundRect(x, 52, 112, sw + 18, 22, 5); x.fill();
+      x.strokeStyle = "rgba(255,90,60,.45)"; x.lineWidth = 1; x.stroke();
+      x.fillStyle = "#ff5a3c"; x.fillText(stamp, 61, 127);
+
+      // заголовок
+      const head = ru ? ["ПОТРАЧЕНО ДРАГОЦЕННЫХ", "РЕСУРСОВ ПЛАНЕТЫ ЗЕМЛЯ"] : ["SPENT. PRECIOUS RESOURCES", "OF PLANET EARTH"];
+      x.font = "800 40px " + SANS; x.fillStyle = "#f3efe4";
+      x.fillText(head[0], 52, 186);
+      x.fillStyle = "#cb9c03";
+      x.fillText(head[1], 52, 232);
+
+      // числа
+      const cols = [
+        { label: ru ? "ВОДА" : "WATER", val: res.waterL, units: units("water"), color: "#58a6ff", eq: nearestEq(EQ.water, res.waterL) },
+        { label: ru ? "ЭНЕРГИЯ" : "ENERGY", val: res.energyWh, units: units("energy"), color: "#cb9c03", eq: nearestEq(EQ.energy, res.energyWh) },
+        { label: ru ? "CO₂" : "CO₂", val: res.co2Kg, units: units("co2"), color: "#9c8cff", eq: nearestEq(EQ.co2, res.co2Kg) },
+        { label: ru ? "СЕБЕСТОИМОСТЬ" : "COST TO SERVE", val: res.money.total, money: true, color: "#6fcf97" }
+      ];
+      const left = 52, colW = (W - 104) / 4, top = 300;
+      x.strokeStyle = "#28282e"; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(left, top); x.lineTo(W - 52, top); x.stroke();
+      x.beginPath(); x.moveTo(left, top + 150); x.lineTo(W - 52, top + 150); x.stroke();
+
+      cols.forEach((col, i) => {
+        const cx = left + i * colW;
+        if (i) {
+          x.beginPath(); x.moveTo(cx, top + 8); x.lineTo(cx, top + 142); x.stroke();
+        }
+        x.fillStyle = "#5f5c56"; x.font = "700 9.5px " + SANS;
+        x.fillText(col.label, cx + 18, top + 32);
+
+        let value, unit = "";
+        if (col.money) value = fmtMoney(col.val);
+        else {
+          const vu = valueWithUnit(col.val, col.units);
+          value = fmtSmart(vu.num);
+          unit = vu.unit;
+        }
+        x.fillStyle = col.color;
+        x.font = "700 42px " + MONO;
+        const vw = x.measureText(value).width;
+        x.fillText(value, cx + 18, top + 92, colW - 40);
+        if (unit) {
+          x.fillStyle = "#8e8a80"; x.font = "500 13px " + SANS;
+          x.fillText(unit, Math.min(cx + 22 + vw, cx + colW - 40), top + 92);
+        }
+        x.fillStyle = "#5f5c56"; x.font = "12px " + SANS;
+        let sub;
+        if (col.money) {
+          sub = res.money.price != null
+            ? (ru ? "цена " : "price ") + fmtMoney(res.money.price)
+            : (ru ? "электричество + железо" : "electricity + hardware");
+        } else {
+          sub = eqLine(col.eq.ratio, col.eq.it, false);
+        }
+        x.fillText(sub, cx + 18, top + 122, colW - 40);
+      });
+
+      // вторая строка фактов
+      const facts = [
+        (ru ? "GPU-время " : "GPU time ") + gpuText(res.gpuSec),
+        (ru ? "кремний " : "silicon ") + siliconText(res.siliconMm2s),
+        (ru ? "цена " : "price ") + (res.money.price != null ? fmtMoney(res.money.price) : "—")
+      ].join("   ·   ");
+      x.fillStyle = "#8e8a80"; x.font = "13px " + MONO;
+      x.fillText(facts, 52, 522, W - 104);
+
+      // низ
+      const meta = $("#repMeta").textContent;
+      x.fillStyle = "#8e8a80"; x.font = "12px " + SANS;
+      x.fillText(meta, 52, 584, 720);
+      x.fillStyle = "#5f5c56"; x.textAlign = "right";
+      x.fillText(ru ? "оценка, не бухгалтерия" : "an estimate, not accounting", W - 52, 584);
+      x.textAlign = "left";
+
+      c.toBlob(b => resolve(b), "image/png");
+    }));
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  async function share() {
+    const url = buildLink();
+    try { history.replaceState(null, "", url); } catch (e) {}
+    const blob = await drawCard();
+    const file = new File([blob], "ai-cost-card.png", { type: "image/png" });
+    let done = false;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text: (state.lang === "ru" ? "Сколько стоит мой запрос: " : "What my prompt costs: ") + url });
+        done = true;
+      } catch (e) { /* отменили — просто скачаем */ }
+    }
+    if (!done) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ai-cost-card.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      toast(t("shareSaved"));
+    }
+    try { await navigator.clipboard.writeText(url); } catch (e) {}
+  }
+
   /* ---------------- wiring ---------------- */
   function bind() {
     $("#modelBtn").addEventListener("click", openModal);
@@ -659,7 +886,8 @@
       state.tokens.input = fromSlider(+e.target.value, DECADES_IN);
       state.tokens.cached = Math.min(state.tokens.cached, state.tokens.input);
       inTok.value = fmt(state.tokens.input, 0);
-      $("#cachedTok").value = fmt(state.tokens.cached, 0);
+      state.tokens.cached = Math.min(state.tokens.cached, state.tokens.input);
+    $("#cachedTok").value = fmt(state.tokens.cached, 0);
       render(); save();
     });
     $("#outRange").addEventListener("input", e => {
@@ -669,7 +897,8 @@
     });
     $("#cacheRange").addEventListener("input", e => {
       state.tokens.cached = Math.min(fromSlider(+e.target.value, DECADES_CACHE), state.tokens.input);
-      $("#cachedTok").value = fmt(state.tokens.cached, 0);
+      state.tokens.cached = Math.min(state.tokens.cached, state.tokens.input);
+    $("#cachedTok").value = fmt(state.tokens.cached, 0);
       render(); save();
     });
 
@@ -686,12 +915,15 @@
       render(); save();
     });
 
+    $("#shareBtn").addEventListener("click", share);
+
     $("#optTrain").addEventListener("change", e => { state.includeTrain = e.target.checked; render(); save(); });
     $("#optChain").addEventListener("change", e => { state.includeChain = e.target.checked; render(); save(); });
   }
 
   /* ---------------- init ---------------- */
   load();
+  readHash();
   applyLang();
   renderRegions();
   $("#optTrain").checked = state.includeTrain;

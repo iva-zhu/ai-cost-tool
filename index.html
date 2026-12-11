@@ -126,6 +126,10 @@
   <section class="report" id="report" aria-live="polite">
     <div class="rep-top">
       <span class="stamp" data-i18n="stamp">ОТЧЁТ ОБ ИСТОЩЕНИИ</span>
+      <button type="button" class="share-btn" id="shareBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V3m0 0L8 7m4-4 4 4"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span data-i18n="share">Поделиться</span>
+      </button>
       <span class="rep-meta" id="repMeta"></span>
     </div>
 
@@ -201,6 +205,8 @@
     <span data-i18n="footNote">оценка, не бухгалтерия</span>
   </footer>
 </main>
+
+<div class="toast" id="toast" hidden></div>
 
 <!-- ============ MODEL PICKER ============ -->
 <div class="overlay" id="overlay" hidden>
