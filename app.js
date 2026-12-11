@@ -190,13 +190,13 @@
   }
 
   /* ---------------- масштаб ---------------- */
-  const SCALES = [1, 1e3, 1e6, 1e9];
+  const SCALES = [1, 10, 50, 100, 500, 1000, 1e6, 1e9];
   function scaleLabel(v) {
     const ru = state.lang === "ru";
     if (v === 1) return "×1";
-    if (v === 1e3) return ru ? "×1 тыс." : "×1K";
     if (v === 1e6) return ru ? "×1 млн" : "×1M";
-    return ru ? "×1 млрд" : "×1B";
+    if (v === 1e9) return ru ? "×1 млрд" : "×1B";
+    return "×" + nf(state.lang, 0, 0).format(v);
   }
   function renderScale() {
     const box = $("#scaleChips");
@@ -209,11 +209,15 @@
       b.onclick = () => { state.mult = v; renderScale(); render(); save(); };
       box.appendChild(b);
     });
-    const words = state.lang === "ru" ? ["", "1 тыс.", "1 млн", "1 млрд"] : ["", "1K", "1M", "1B"];
-    $("#scaleNote").textContent = state.mult > 1
-      ? (state.lang === "ru" ? "то есть " + words[SCALES.indexOf(state.mult)] + " таких запросов"
-                             : "i.e. " + words[SCALES.indexOf(state.mult)] + " such requests")
-      : "";
+    const ru = state.lang === "ru";
+    const human = {
+      10: ru ? "столько делает один агент за день" : "one agent for a day",
+      100: ru ? "столько делает один агент за неделю" : "one agent for a week",
+      1000: ru ? "столько делает один агент за месяц" : "one agent for a month"
+    }[state.mult];
+    $("#scaleNote").textContent = state.mult === 1 ? ""
+      : human ? "≈ " + human
+      : (ru ? fmtBig(state.mult) + " таких запросов" : fmtBig(state.mult) + " such requests");
   }
   function scaleResult(r, k) {
     if (!k || k === 1) return r;
