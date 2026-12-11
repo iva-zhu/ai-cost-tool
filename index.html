@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Сколько стоит твой запрос · What your prompt really costs</title>
+<meta name="description" content="Калькулятор ресурсов планеты для одного запроса к нейросети: вода, электричество, CO₂, GPU-время, кремний, деньги и человеческий труд.">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="canonical" href="https://zhukovin.ru/ai-cost/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zhukovin.ru/ai-cost/">
+<meta property="og:title" content="Сколько стоит твой запрос">
+<meta property="og:description" content="Вода, электричество, CO₂, GPU и зарплата людей — в одном запросе к нейросети.">
+<meta property="og:image" content="https://zhukovin.ru/ai-cost/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="AI cost">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+    </span>
+    <span class="brand-txt"><b data-i18n="brand">Сколько стоит твой запрос</b><small data-i18n="brandSub">ресурсы планеты · Earth resource meter</small></span>
+  </a>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="ru" class="on">RU</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+</header>
+
+<main>
+
+  <section class="intro">
+    <h1 id="title" data-i18n-html="title">Сколько на самом деле стоит<br><em>твой запрос</em></h1>
+    <p class="lede" id="lede" data-i18n="lede">Один промпт — это вода из реки, электричество с ГЭС, сожжённый газ, часы работы GPU и зарплата людей, которые всё это построили. Выбери модель, введи токены — и посмотри, что ты потратил у планеты.</p>
+  </section>
+
+  <!-- ============ CONFIG ============ -->
+  <section class="panel" aria-label="Параметры запроса">
+    <div class="row model-row">
+      <div class="field grow">
+        <label class="lbl" for="modelBtn" data-i18n="model">Модель</label>
+        <button type="button" id="modelBtn" class="picker" aria-haspopup="listbox" aria-expanded="false">
+          <span class="picker-main">
+            <span class="picker-name" id="modelName">GPT-5</span>
+            <span class="picker-sub" id="modelSub">OpenAI · ~2T параметров</span>
+          </span>
+          <span class="picker-chev" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8l5 5 5-5"/></svg>
+          </span>
+        </button>
+      </div>
+      <div class="field">
+        <label class="lbl" for="regionSel" data-i18n="region">Дата-центр</label>
+        <div class="select-wrap">
+          <select id="regionSel"></select>
+          <svg class="sel-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>
+        </div>
+        <p class="mini" id="regionMeta"></p>
+      </div>
+    </div>
+
+    <div class="tokens" id="textInputs">
+      <div class="field tok">
+        <label class="lbl" for="inTok"><span data-i18n="tokIn">Входящие токены</span></label>
+        <div class="tok-row">
+          <input type="text" inputmode="numeric" id="inTok" value="800" autocomplete="off" spellcheck="false">
+          <input type="range" id="inRange" min="0" max="1000" value="700" aria-label="input tokens">
+        </div>
+      </div>
+      <div class="field tok">
+        <label class="lbl" for="outTok"><span data-i18n="tokOut">Исходящие токены</span></label>
+        <div class="tok-row">
+          <input type="text" inputmode="numeric" id="outTok" value="400" autocomplete="off" spellcheck="false">
+          <input type="range" id="outRange" min="0" max="1000" value="600" aria-label="output tokens">
+        </div>
+      </div>
+      <div class="field tok" id="cacheField">
+        <label class="lbl" for="cachedTok"><span data-i18n="tokCache">Из кэша промпта</span></label>
+        <div class="tok-row">
+          <input type="text" inputmode="numeric" id="cachedTok" value="0" autocomplete="off" spellcheck="false">
+          <input type="range" id="cacheRange" min="0" max="1000" value="0" aria-label="cached tokens">
+        </div>
+      </div>
+      <div class="field tok" id="unitField" hidden>
+        <label class="lbl" for="unitTok" id="unitLabel">Единиц</label>
+        <div class="tok-row">
+          <input type="text" inputmode="numeric" id="unitTok" value="1" autocomplete="off" spellcheck="false">
+          <input type="range" id="unitRange" min="0" max="1000" value="0" aria-label="units">
+        </div>
+      </div>
+    </div>
+
+    <div class="presets" id="presets"></div>
+
+    <div class="opts">
+      <label class="switch">
+        <input type="checkbox" id="optTrain" checked>
+        <span class="track"><span class="knob"></span></span>
+        <span data-i18n="optTrain">Учитывать обучение модели</span>
+      </label>
+      <label class="switch">
+        <input type="checkbox" id="optChain" checked>
+        <span class="track"><span class="knob"></span></span>
+        <span data-i18n="optChain">Серверы, сеть, охлаждение</span>
+      </label>
+      <p class="mini grow" id="modelNote"></p>
+    </div>
+  </section>
+
+  <!-- ============ REPORT ============ -->
+  <section class="report" id="report" aria-live="polite">
+    <div class="rep-top">
+      <span class="stamp" data-i18n="stamp">ОТЧЁТ ОБ ИСТОЩЕНИИ</span>
+      <span class="rep-meta" id="repMeta"></span>
+    </div>
+
+    <h2 class="headline" data-i18n-html="headline">ПОТРАЧЕНО ДРАГОЦЕННЫХ РЕСУРСОВ ПЛАНЕТЫ ЗЕМЛЯ</h2>
+
+    <div class="hero-nums">
+      <div class="hero-item">
+        <div class="hero-ico water"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c4 5.5 6 8.4 6 11a6 6 0 1 1-12 0c0-2.6 2-5.5 6-11Z"/></svg></div>
+        <div class="hero-label" data-i18n="water">ВОДА</div>
+        <div class="hero-val"><span id="vWater">—</span><span class="unit" id="uWater"></span></div>
+        <div class="hero-sub" id="sWater">—</div>
+      </div>
+      <div class="hero-item">
+        <div class="hero-ico energy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></div>
+        <div class="hero-label" data-i18n="energy">ЭНЕРГИЯ</div>
+        <div class="hero-val"><span id="vEnergy">—</span><span class="unit" id="uEnergy"></span></div>
+        <div class="hero-sub" id="sEnergy">—</div>
+      </div>
+      <div class="hero-item">
+        <div class="hero-ico co2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 16a4 4 0 0 1 .8-7.9A5.5 5.5 0 0 1 18.5 10 3.5 3.5 0 0 1 18 17H7Z"/></svg></div>
+        <div class="hero-label" data-i18n="co2">CO₂</div>
+        <div class="hero-val"><span id="vCo2">—</span><span class="unit" id="uCo2"></span></div>
+        <div class="hero-sub" id="sCo2">—</div>
+      </div>
+      <div class="hero-item">
+        <div class="hero-ico money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9v6M18 9v6"/></svg></div>
+        <div class="hero-label" data-i18n="seb">СЕБЕСТОИМОСТЬ</div>
+        <div class="hero-val"><span id="vMoney">—</span><span class="unit" id="uMoney"></span></div>
+        <div class="hero-sub" id="sMoney">—</div>
+      </div>
+    </div>
+
+    <div class="ledger">
+      <div class="led-row"><span class="led-k" data-i18n="gpu">GPU-время</span><span class="led-v" id="vGpu">—</span></div>
+      <div class="led-row"><span class="led-k" data-i18n="silicon">Износ кремния (площадь × время)</span><span class="led-v" id="vSilicon">—</span></div>
+      <div class="led-row"><span class="led-k" data-i18n="price">Рыночная цена запроса</span><span class="led-v" id="vPrice">—</span></div>
+      <div class="led-row"><span class="led-k" data-i18n="labour">Доля труда людей</span><span class="led-v" id="vLabour">—</span></div>
+      <div class="led-row" id="rowTrain"><span class="led-k" data-i18n="train">Доля обучения модели</span><span class="led-v" id="vTrain">—</span></div>
+      <div class="led-row cache" id="rowCache" hidden><span class="led-k" data-i18n="saved">Сэкономлено кэшем</span><span class="led-v" id="vCache">—</span></div>
+    </div>
+
+    <div class="equiv">
+      <h3 data-i18n="equivTitle">В переводе на понятное</h3>
+      <ul id="equivList"></ul>
+    </div>
+
+    <div class="planet">
+      <div class="planet-head">
+        <span data-i18n="planetTitle">Доля от годового бюджета человечества</span>
+        <span class="planet-val" id="planetVal">—</span>
+      </div>
+      <div class="bar"><span id="planetBar"></span></div>
+      <div class="planet-lines">
+        <span id="planetEl"></span>
+        <span id="planetWa"></span>
+      </div>
+    </div>
+
+    <p class="fineprint" data-i18n="fineprint">Это оценка, а не факт из счёта за электричество. Методика, коэффициенты и источники — ниже.</p>
+  </section>
+
+  <!-- ============ ASSUMPTIONS ============ -->
+  <details class="meth" id="meth">
+    <summary><span data-i18n="methTitle">Как это посчитано и откуда цифры</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></summary>
+    <div class="meth-body" id="methBody"></div>
+  </details>
+
+  <footer class="foot">
+    <span>Iva Zhu · 2026</span>
+    <span class="dot">·</span>
+    <a href="https://zhukovin.ru">zhukovin.ru</a>
+    <span class="dot">·</span>
+    <span data-i18n="footNote">оценка, не бухгалтерия</span>
+  </footer>
+</main>
+
+<!-- ============ MODEL PICKER ============ -->
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Model picker">
+    <div class="modal-head">
+      <input type="search" id="modelSearch" placeholder="Найти модель…" autocomplete="off" spellcheck="false">
+      <button type="button" class="x" id="modalClose" aria-label="Close">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5l10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="model-list" id="modelList" role="listbox"></div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="data.js"></script>
+<script src="data_generated.js"></script>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
