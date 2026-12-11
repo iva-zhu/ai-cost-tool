@@ -13,6 +13,7 @@
     units: 1,
     includeTrain: true,
     includeChain: true,
+    mult: 1,
     catFilter: "all"
   };
 
@@ -43,6 +44,9 @@
   function fmtMoney(x) {
     if (x == null) return "—";
     const a = Math.abs(x);
+    const ru = state.lang === "ru";
+    if (a >= 1e6) return "$" + nf(state.lang, 0, 2).format(x / 1e6) + (ru ? " млн" : "M");
+    if (a >= 1e5) return "$" + nf(state.lang, 0, 1).format(x / 1e3) + (ru ? " тыс." : "K");
     const d = a >= 100 ? 0 : a >= 1 ? 2 : a >= 0.01 ? 3 : 5;
     return "$" + nf(state.lang, d, d).format(x);
   }
@@ -68,7 +72,7 @@
     try { localStorage.setItem(STORE, JSON.stringify({
       lang: state.lang, modelId: state.modelId, region: state.region,
       tokens: state.tokens, units: state.units,
-      includeTrain: state.includeTrain, includeChain: state.includeChain
+      includeTrain: state.includeTrain, includeChain: state.includeChain, mult: state.mult
     })); } catch (e) {}
   }
   function load() {
@@ -83,6 +87,7 @@
       if (s.units) state.units = s.units;
       if (typeof s.includeTrain === "boolean") state.includeTrain = s.includeTrain;
       if (typeof s.includeChain === "boolean") state.includeChain = s.includeChain;
+      if (typeof s.mult === "number" && s.mult >= 1) state.mult = s.mult;
     } catch (e) {}
   }
 
@@ -94,6 +99,7 @@
     $("#modelSearch").placeholder = t("searchPh");
     $$(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === state.lang));
     renderPresets();
+    renderScale();
     renderModelButton();
     renderCategories();
     renderModelList();
@@ -180,6 +186,49 @@
         syncTokenInputs(); save(); render();
       };
       box.appendChild(b);
+    });
+  }
+
+  /* ---------------- масштаб ---------------- */
+  const SCALES = [1, 1e3, 1e6, 1e9];
+  function scaleLabel(v) {
+    const ru = state.lang === "ru";
+    if (v === 1) return "×1";
+    if (v === 1e3) return ru ? "×1 тыс." : "×1K";
+    if (v === 1e6) return ru ? "×1 млн" : "×1M";
+    return ru ? "×1 млрд" : "×1B";
+  }
+  function renderScale() {
+    const box = $("#scaleChips");
+    box.innerHTML = "";
+    SCALES.forEach(v => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = scaleLabel(v);
+      b.classList.toggle("on", state.mult === v);
+      b.onclick = () => { state.mult = v; renderScale(); render(); save(); };
+      box.appendChild(b);
+    });
+    const words = state.lang === "ru" ? ["", "1 тыс.", "1 млн", "1 млрд"] : ["", "1K", "1M", "1B"];
+    $("#scaleNote").textContent = state.mult > 1
+      ? (state.lang === "ru" ? "то есть " + words[SCALES.indexOf(state.mult)] + " таких запросов"
+                             : "i.e. " + words[SCALES.indexOf(state.mult)] + " such requests")
+      : "";
+  }
+  function scaleResult(r, k) {
+    if (!k || k === 1) return r;
+    const m = r.money;
+    return Object.assign({}, r, {
+      energyWh: r.energyWh * k, energyKWh: r.energyKWh * k,
+      waterL: r.waterL * k, co2Kg: r.co2Kg * k,
+      gpuSec: r.gpuSec * k, gpuHours: r.gpuHours * k,
+      siliconMm2s: r.siliconMm2s * k, trainWh: r.trainWh * k,
+      saved: r.saved * k, savedWaterL: r.savedWaterL * k, savedCo2Kg: r.savedCo2Kg * k,
+      money: {
+        electricity: m.electricity * k, hardware: m.hardware * k, labour: m.labour * k,
+        ops: m.ops * k, total: m.total * k,
+        price: m.price == null ? null : m.price * k
+      }
     });
   }
 
@@ -306,12 +355,12 @@
     return { num: u.v, unit: u.label };
   }
 
-  const WATER_UNITS = [{ v: 1e-3, label: "мл" }, { v: 1, label: "л" }, { v: 1000, label: "м³" }];
-  const ENERGY_UNITS = [{ v: 1e-3, label: "мВт·ч" }, { v: 1, label: "Вт·ч" }, { v: 1000, label: "кВт·ч" }, { v: 1e6, label: "МВт·ч" }];
-  const CO2_UNITS = [{ v: 1e-6, label: "мг" }, { v: 1e-3, label: "г" }, { v: 1, label: "кг" }, { v: 1000, label: "т" }];
-  const WATER_UNITS_EN = [{ v: 1e-3, label: "mL" }, { v: 1, label: "L" }, { v: 1000, label: "m³" }];
+  const WATER_UNITS = [{ v: 1e-3, label: "мл" }, { v: 1, label: "л" }, { v: 1000, label: "м³" }, { v: 1e9, label: "млн м³" }];
+  const ENERGY_UNITS = [{ v: 1e-3, label: "мВт·ч" }, { v: 1, label: "Вт·ч" }, { v: 1000, label: "кВт·ч" }, { v: 1e6, label: "МВт·ч" }, { v: 1e9, label: "ГВт·ч" }];
+  const CO2_UNITS = [{ v: 1e-6, label: "мг" }, { v: 1e-3, label: "г" }, { v: 1, label: "кг" }, { v: 1000, label: "т" }, { v: 1e6, label: "тыс. т" }];
+  const WATER_UNITS_EN = [{ v: 1e-3, label: "mL" }, { v: 1, label: "L" }, { v: 1000, label: "m³" }, { v: 1e9, label: "M m³" }];
   const ENERGY_UNITS_EN = [{ v: 1e-3, label: "mWh" }, { v: 1, label: "Wh" }, { v: 1000, label: "kWh" }, { v: 1e6, label: "MWh" }];
-  const CO2_UNITS_EN = [{ v: 1e-6, label: "mg" }, { v: 1e-3, label: "g" }, { v: 1, label: "kg" }, { v: 1000, label: "t" }];
+  const CO2_UNITS_EN = [{ v: 1e-6, label: "mg" }, { v: 1e-3, label: "g" }, { v: 1, label: "kg" }, { v: 1000, label: "t" }, { v: 1e6, label: "kt" }];
 
   function units(kind) {
     if (state.lang === "en") {
@@ -328,10 +377,11 @@
       output: state.tokens.output,
       cached: Math.min(state.tokens.cached || 0, state.tokens.input || 0)
     };
-    const res = Calc.run(m, r, {
+    const base = Calc.run(m, r, {
       tokens, units: state.units,
       includeTrain: state.includeTrain, includeChain: state.includeChain
     });
+    const res = scaleResult(base, state.mult);
     last = res;
 
     const w = valueWithUnit(res.waterL, units("water"));
@@ -378,7 +428,7 @@
     const tok = res.tokens
       ? `${fmt(res.tokens.input, 0)} ${ru ? "вх" : "in"} → ${fmt(res.tokens.output, 0)} ${ru ? "исх" : "out"}${res.tokens.cached ? " · " + fmt(res.tokens.cached, 0) + " " + t("cached") : ""}`
       : `${fmt(res.units, 0)} × ${unitName}`;
-    $("#repMeta").textContent = `${m.name} · ${tok}`;
+    $("#repMeta").textContent = `${m.name} · ${tok}${state.mult > 1 ? " · " + scaleLabel(state.mult) : ""}`;
 
     renderEquivs(res);
     renderPlanet(res);

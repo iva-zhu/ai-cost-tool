@@ -107,6 +107,15 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
   font-size:12.5px;background:transparent;transition:.12s}
 .presets button:hover{border-color:var(--gold);color:var(--gold-hi)}
 
+.scale-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.scale-row .lbl{flex:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{padding:5px 10px;border-radius:8px;border:1px solid var(--line);color:var(--dim);
+  font:500 12.5px/1.4 var(--mono);background:transparent;transition:.12s}
+.chips button:hover{border-color:var(--gold);color:var(--gold-hi)}
+.chips button.on{background:var(--gold-bg);border-color:var(--gold);color:var(--gold)}
+.scale-row .mini{margin-left:auto}
+
 .opts{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .switch{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--dim);cursor:pointer;user-select:none}
 .switch input{position:absolute;opacity:0;width:0;height:0}
