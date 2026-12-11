@@ -32,12 +32,17 @@ Veo 3.1 ≈ 3,85 Вт·ч на секунду 720p, Sora 2 Pro ≈ 52,3.
 `data.js` — регионы, ускорители, лаборатории, мультимодальные модели.
 `data_generated.js` — текстовый каталог, собран `gen_models.py` из `research/models-text.md`.
 
+## Живёт
+
+https://zhukovin.ru/real-ai-cost/ — статика через `~/zhukovin.ru/deploy.sh`.
+
 ## Локально
 
 Открыть `index.html` в браузере. Всё считается в браузере, ничего не отправляется.
 
 ## Публикация (потом)
 
-Как BPM-калькулятор: положить в `~/zhukovin.ru/static/ai-cost/` и добавить в
-`deploy.sh` rsync-белый список (`index.html styles.css app.js calc.js i18n.js
-data.js data_generated.js icon.svg`). Деплой сайта не запускался.
+`deploy.sh` сайта синхронизирует этот репозиторий в
+`~/zhukovin.ru/static/real-ai-cost/` (белый список: `index.html styles.css
+app.js calc.js i18n.js data.js data_generated.js icon.svg og.png`), затем
+hugo и rsync на сервер.
