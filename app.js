@@ -13,6 +13,7 @@
     units: 1,
     includeTrain: true,
     includeChain: true,
+    human: true,
     mult: 1,
     catFilter: "all"
   };
@@ -72,7 +73,7 @@
     try { localStorage.setItem(STORE, JSON.stringify({
       lang: state.lang, modelId: state.modelId, region: state.region,
       tokens: state.tokens, units: state.units,
-      includeTrain: state.includeTrain, includeChain: state.includeChain, mult: state.mult
+      includeTrain: state.includeTrain, includeChain: state.includeChain, mult: state.mult, human: state.human
     })); } catch (e) {}
   }
   function load() {
@@ -88,6 +89,7 @@
       if (typeof s.includeTrain === "boolean") state.includeTrain = s.includeTrain;
       if (typeof s.includeChain === "boolean") state.includeChain = s.includeChain;
       if (typeof s.mult === "number" && s.mult >= 1) state.mult = s.mult;
+      if (typeof s.human === "boolean") state.human = s.human;
     } catch (e) {}
   }
 
@@ -123,6 +125,17 @@
     if (m.host && REGIONS[m.host]) bits.push(t("region") + ": " + regionName(REGIONS[m.host]));
     $("#modelSub").textContent = bits.join(" · ");
     $("#modelNote").textContent = (m.moe && m.active ? t("moe") + " · " : "") + (m.wh1k || m.whUnit ? t("measured") : t("physical"));
+    const issueBody = [
+      (state.lang === "ru" ? "Модель" : "Model") + ": " + m.name + " (" + m.id + ")",
+      (state.lang === "ru" ? "Что не так с цифрой:" : "What looks wrong:"),
+      "",
+      (state.lang === "ru" ? "Источник / правильное значение:" : "Source / correct value:"),
+      ""
+    ].join("\n");
+    $("#fixLink").href = "https://github.com/iva-zhu/ai-cost-tool/issues/new?" + new URLSearchParams({
+      title: "[data] " + m.name,
+      body: issueBody
+    }).toString();
   }
   function regionName(r) { return r.name[state.lang] || r.name.ru; }
 
@@ -234,6 +247,39 @@
         ops: m.ops * k, total: m.total * k,
         price: m.price == null ? null : m.price * k
       }
+    });
+  }
+
+  function renderCheap(tokens) {
+    const m = model(state.modelId);
+    const textish = ["text", "reason", "code", "embed"].includes(m.cat);
+    $("#cheapRow").hidden = !textish;
+    if (!textish) return;
+    const box = $("#cheapChips");
+    const rows = MODELS
+      .filter(x => ["text", "reason", "code"].includes(x.cat) && x.price && x.price.in != null && !x.priceGuess)
+      .map(x => {
+        const r = Calc.run(x, regionOf(x), {
+          tokens: tokens, units: 1, includeTrain: false, includeChain: state.includeChain
+        });
+        return { m: x, price: r.money.price, energy: r.energyWh };
+      })
+      .filter(x => x.price != null)
+      .sort((a, b) => a.price - b.price || a.energy - b.energy)
+      .slice(0, 3);
+    box.innerHTML = "";
+    rows.forEach(r => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = '<span></span><b></b>';
+      $("span", b).textContent = r.m.name;
+      $("b", b).textContent = fmtMoney(r.price);
+      b.title = (state.lang === "ru" ? "энергия " : "energy ") + fmtSmart(valueWithUnit(r.energy, units("energy")).num) + " " + valueWithUnit(r.energy, units("energy")).unit;
+      b.onclick = () => {
+        state.modelId = r.m.id;
+        syncTokenInputs(); renderModelButton(); renderRegionMeta(); renderMethod(); render(); save();
+      };
+      box.appendChild(b);
     });
   }
 
@@ -402,9 +448,18 @@
       ? `${t("priceTag")} ${fmtMoney(res.money.price)} · ${t("priceVs")} ${fmtMoney(res.money.total)}`
       : `${t("electricity")} ${fmtMoney(res.money.electricity)} + ${t("hardware")} ${fmtMoney(res.money.hardware)}`;
 
-    $("#sWater").textContent = equivShort(res.waterL, EQ.water);
-    $("#sEnergy").textContent = equivShort(res.energyWh, EQ.energy);
-    $("#sCo2").textContent = equivShort(res.co2Kg, EQ.co2);
+    const perKWh = res.energyKWh > 0 ? res.waterL / res.energyKWh : 0;
+    if (state.human) {
+      $("#sWater").textContent = equivShort(res.waterL, EQ.water);
+      $("#sEnergy").textContent = equivShort(res.energyWh, EQ.energy);
+      $("#sCo2").textContent = equivShort(res.co2Kg, EQ.co2);
+    } else {
+      $("#sWater").textContent = fmt(perKWh, 1) + (state.lang === "ru" ? " л на кВт·ч" : " L per kWh");
+      $("#sEnergy").textContent = "= " + fmt(res.energyWh * 3.6, res.energyWh * 3.6 >= 100 ? 0 : 2) + (state.lang === "ru" ? " кДж" : " kJ");
+      $("#sCo2").textContent = r.ci + (state.lang === "ru" ? " г/кВт·ч сети" : " g/kWh grid");
+    }
+    $(".equiv").hidden = !state.human;
+    renderCheap(tokens);
 
     // ledger
     $("#vGpu").textContent = gpuText(res.gpuSec);
@@ -620,6 +675,7 @@
         <li><a href="https://app.electricitymaps.com" target="_blank" rel="noopener">ElectricityMaps</a> и EPA eGRID — углеродоёмкость сетей; <a href="https://megawattindex.com/pue-benchmarks" target="_blank" rel="noopener">MegawattIndex</a> — PUE/WUE дата-центров.</li>
         <li>${ru ? "Мощности и площади ускорителей" : "Accelerator power and die area"}: NVIDIA, Google TPU, AMD MI300X; цены — страницы провайдеров, декабрь 2026.</li>
       </ul>
+      <p class="src">${ru ? "Замерял сам и не сходится? <a href=\"https://github.com/iva-zhu/ai-cost-tool/issues/new?template=measurement.md\" target=\"_blank\" rel=\"noopener\">Пришли свой замер</a>." : "Measured it yourself and it doesn't match? <a href=\"https://github.com/iva-zhu/ai-cost-tool/issues/new?template=measurement.md\" target=\"_blank\" rel=\"noopener\">Send your measurement</a>."}</p>
       <p class="src">${ru ? "Кнопка ничего не отправляет: весь расчёт — в браузере. Оценка порядка величины, не бухгалтерия." : "Nothing is sent anywhere: all maths in the browser. Order-of-magnitude estimate, not accounting."}</p>`);
 
     $("#methBody").innerHTML = h.join("");
@@ -919,6 +975,7 @@
 
     $("#optTrain").addEventListener("change", e => { state.includeTrain = e.target.checked; render(); save(); });
     $("#optChain").addEventListener("change", e => { state.includeChain = e.target.checked; render(); save(); });
+    $("#optHuman").addEventListener("change", e => { state.human = e.target.checked; render(); save(); });
   }
 
   /* ---------------- init ---------------- */
@@ -928,6 +985,7 @@
   renderRegions();
   $("#optTrain").checked = state.includeTrain;
   $("#optChain").checked = state.includeChain;
+  $("#optHuman").checked = state.human;
   bind();
   syncTokenInputs();
   renderModelButton();

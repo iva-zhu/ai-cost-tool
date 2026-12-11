@@ -116,6 +116,11 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
 .chips button.on{background:var(--gold-bg);border-color:var(--gold);color:var(--gold)}
 .scale-row .mini{margin-left:auto}
 
+.cheap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.cheap .lbl{flex:none}
+.cheap .chips button{color:var(--dim);font-family:var(--sans);font-size:12.5px}
+.cheap .chips button b{color:var(--gold);font-family:var(--mono);font-weight:600;margin-left:5px}
+
 .opts{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .switch{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--dim);cursor:pointer;user-select:none}
 .switch input{position:absolute;opacity:0;width:0;height:0}

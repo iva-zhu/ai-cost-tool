@@ -232,6 +232,7 @@ for r in rows:
         if pt is None: pt = e[0]
         if pa is None: pa = e[1]
     # цена
+    guessed = False
     pr = prices.get(r["id"].lower()) or prices.get(r["name"].lower())
     if pr is None:
         m = re.search(r"\$([\d.]+)\s*/\s*\$([\d.]+)", r["notes"])
@@ -241,6 +242,7 @@ for r in rows:
             pc = float(cm.group(1)) if cm else None
             pr = (pin, pout, pc)
     if pr is None:
+        guessed = True
         if r["open"]:
             if pt < 5: guess = (0.03, 0.12)
             elif pt < 15: guess = (0.05, 0.20)
@@ -275,7 +277,7 @@ for r in rows:
                     open=1 if r["open"] else 0, host=host, accel=ac,
                     pin=pin, pout=pout, pc=pc,
                     train=train_mwh(pt, r["open"], r["vendor"]),
-                    life=life_tokens(pt), note=note))
+                    life=life_tokens(pt), note=note, guess=1 if guessed else 0))
 
 print("missing price:", len(missing_price), missing_price[:20])
 
@@ -298,6 +300,8 @@ for o in out:
         extra.append('note: "%s"' % note)
     if o["id"] in WH1K:
         extra.append("wh1k: %s" % WH1K[o["id"]])
+    if o["guess"]:
+        extra.append("priceGuess: 1")
     extra_s = (", " + ", ".join(extra)) if extra else ""
     lines.append(
         '  M("%s", "%s", "%s", "%s", %s, %s, %d, %d, %d, "%s", "%s", { in: %s, out: %s, cached: %s }, %d, { lifeTokens: %s%s }),' % (
